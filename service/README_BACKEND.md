@@ -67,9 +67,12 @@ docker compose up --build
 
 Cette commande va:
 - Construire les images Docker de tous les services
+- Installer automatiquement les packages npm (via `npm install` dans les Dockerfiles)
 - Créer les containers
 - Initialiser les bases de données
 - Démarrer tous les services simultanément
+
+**Note**: Les dossiers `node_modules` de chaque service ne sont pas inclus dans le repository. L'installation se fait automatiquement lors du build Docker.
 
 Les services seront accessibles sur:
 - **Events Service**: `http://localhost:3002`
