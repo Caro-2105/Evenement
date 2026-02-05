@@ -1,0 +1,123 @@
+version: "3.9"
+
+services:
+  # ======================
+  # USERS SERVICE (Mongo)
+  # ======================
+  users-service:
+    build: ./services/users-service
+    container_name: users-service
+    ports:
+      - "3001:3000"
+    depends_on:
+      - users-db
+    environment:
+      MONGO_URI: mongodb://users-db:27017/usersdb
+    networks:
+      - app-network
+
+  users-db:
+    image: mongo:7
+    container_name: users-db
+    volumes:
+      - users-data:/data/db
+    networks:
+      - app-network
+
+  # ======================
+  # EVENTS SERVICE
+  # ======================
+  events-service:
+    build: ./services/events-service
+    container_name: events-service
+    ports:
+      - "3002:3000"
+    depends_on:
+      - events-db
+    environment:
+      DB_HOST: events-db
+      DB_NAME: eventsdb
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    networks:
+      - app-network
+
+  events-db:
+    image: postgres:16
+    container_name: events-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: eventsdb
+    volumes:
+      - events-db-data:/var/lib/postgresql/data
+      - ./services/events-service/db-init:/docker-entrypoint-initdb.d
+    networks:
+      - app-network
+
+  # ======================
+  # RESERVATIONS SERVICE
+  # ======================
+  reservations-service:
+    build: ./services/reservations-service
+    container_name: reservations-service
+    ports:
+      - "3003:3000"
+    depends_on:
+      - reservations-db
+    environment:
+      DB_HOST: reservations-db
+      DB_NAME: reservationsdb
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    networks:
+      - app-network
+
+  reservations-db:
+    image: postgres:16
+    container_name: reservations-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: reservationsdb
+    volumes:
+      - reservations-db-data:/var/lib/postgresql/data
+      - ./services/reservations-service/db-init:/docker-entrypoint-initdb.d
+    networks:
+      - app-network
+
+  # ======================
+  # PAYMENTS SERVICE (MOCK)
+  # ======================
+  payments-service:
+    build: ./services/payments-service
+    container_name: payments-service
+    ports:
+      - "3004:3000"
+    networks:
+      - app-network
+
+  # ======================
+  # FRONTEND
+  # ======================
+  frontend:
+    build: ./../frontend
+    container_name: frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - users-service
+      - events-service
+      - reservations-service
+      - payments-service
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  users-data:
+  events-db-data:
+  reservations-db-data:
